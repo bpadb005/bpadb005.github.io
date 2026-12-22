@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1020">
+
+  <title>SpeedTest – Tes Kecepatan Internet</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --card: #121a30;
+      --ink: #e8eefc;
+      --muted: #7f8bb0;
+      --line: #222c4a;
+      --track: #1b2542;
+      --down: #22d3ee;
+      --up: #a78bfa;
+      --warn: #f2b632;
+      --bad: #ff6b9a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      letter-spacing: 0.02em;
+    }
+
+    .sub {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .gauge {
+      width: 100%;
+      max-width: 320px;
+      margin: 20px auto 0;
+    }
+
+    .gauge svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .track,
+    .fill {
+      fill: none;
+      stroke-width: 16;
+      stroke-linecap: round;
+    }
+
+    .track {
+      stroke: var(--track);
+    }
+
+    .fill {
+      stroke: var(--down);
+      stroke-dasharray: 314.16;
+      stroke-dashoffset: 314.16;
+      transition: stroke-dashoffset 0.35s ease, stroke 0.3s ease;
+    }
+
+    .needle {
+      transform-origin: 120px 120px;
+      transform: rotate(-90deg);
+      transition: transform 0.35s ease;
+    }
+
+    .tick {
+      fill: var(--muted);
+      font-size: 9px;
+      text-anchor: middle;
+    }
+
+    .readout {
+      margin-top: -6px;
+      text-align: center;
+    }
+
+    .num {
+      font-size: 3rem;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .unit {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .phase {
+      min-height: 1.3em;
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .stat {
+      padding: 10px 6px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      text-align: center;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 1.25rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .stat.d b {
+      color: var(--down);
+    }
+
+    .stat.u b {
+      color: var(--up);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--down);
+      color: var(--bg);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+
+    button:hover:not(:disabled) {
+      opacity: 0.85;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    @media (max-width: 360px) {
+      .card {
+        padding: 18px;
+      }
+
+      .num {
+        font-size: 2.5rem;
+      }
+
+      .stats {
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="card">
+    <header class="header">
+      <h1>SpeedTest</h1>
+      <p class="sub">by RzqIzhm</p>
+    </header>
+
+    <div class="gauge">
+      <svg viewBox="0 0 240 140" aria-hidden="true">
+        <path class="track" d="M20 120 A100 100 0 0 1 220 120"/>
+        <path class="fill" id="fill" d="M20 120 A100 100 0 0 1 220 120"/>
+
+        <g id="ticks"></g>
+
+        <g class="needle" id="needle">
+          <line x1="120" y1="120" x2="120" y2="38"
+            stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="120" cy="120" r="7" fill="var(--ink)"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="readout">
+      <div class="num" id="num">0.0</div>
+      <div class="unit">Mbps</div>
+    </div>
+
+    <p class="phase" id="phase">Tekan tombol untuk memulai.</p>
+
+    <section class="stats">
+      <div class="stat">
+        <b id="ping">–</b>
+        <span>Ping (ms)</span>
+      </div>
+
+      <div class="stat d">
+        <b id="down">–</b>
+        <span>Unduh (Mbps)</span>
+      </div>
+
+      <div class="stat u">
+        <b id="up">–</b>
+        <span>Unggah (Mbps)</span>
+      </div>
+    </section>
+
+    <button id="start" type="button">Mulai</button>
+  </main>
+
+  <script>
+    "use strict";
+
+    const CONFIG = {
+      BASE_URL: "https://speed.cloudflare.com",
+      MAX_SPEED: 1000,
+      PING_COUNT: 8,
+      DOWNLOAD_TIME: 8,
+      UPLOAD_TIME: 8,
+      DOWNLOAD_STREAMS: 4,
+      UPLOAD_STREAMS: 3
+    };
+
+    const $ = id => document.getElementById(id);
+
+    function getFraction(speed) {
+      return Math.min(
+        1,
+        Math.log10(1 + Math.max(speed, 0)) /
+        Math.log10(1 + CONFIG.MAX_SPEED)
+      );
+    }
+
+    function createTicks() {
+      const values = [1, 5, 10, 50, 100, 500, 1000];
+
+      values.forEach(value => {
+        const angle = Math.PI * (1 - getFraction(value));
+        const x = 120 + 120 * Math.cos(angle);
+        const y = 120 - 120 * Math.sin(angle);
+
+        const tick = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "text"
+        );
+
+        tick.setAttribute("x", x);
+        tick.setAttribute("y", y + 3);
+        tick.setAttribute("class", "tick");
+        tick.textContent = value;
+
+        $("ticks").appendChild(tick);
+      });
+    }
+
+    function setGauge(speed, color) {
+      const fraction = getFraction(speed);
+
+      $("fill").style.strokeDashoffset =
+        314.16 * (1 - fraction);
+
+      if (color) {
+        $("fill").style.stroke = color;
+      }
+
+      $("needle").style.transform =
+        `rotate(${-90 + 180 * fraction}deg)`;
+
+      $("num").textContent = speed.toFixed(1);
+    }
+
+    async function testPing() {
+      const results = [];
+
+      for (let i = 0; i < CONFIG.PING_COUNT; i++) {
+        const start = performance.now();
+
+        const response = await fetch(
+          `${CONFIG.BASE_URL}/__down?bytes=0&r=${Math.random()}`,
+          { cache: "no-store" }
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        results.push(performance.now() - start);
+      }
+
+      return Math.min(...results);
+    }
+
+    async function testDownload() {
+      let bytes = 0;
+      let error = null;
+
+      const start = performance.now();
+      const end = start + CONFIG.DOWNLOAD_TIME * 1000;
+      const controller = new AbortController();
+
+      const getSpeed = () => {
+        const elapsed = (performance.now() - start) / 1000;
+        return elapsed > 0 ? bytes * 8 / elapsed / 1e6 : 0;
+      };
+
+      async function worker() {
+        while (performance.now() < end) {
+          try {
+            const response = await fetch(
+              `${CONFIG.BASE_URL}/__down?bytes=10000000&r=${Math.random()}`,
+              {
+                cache: "no-store",
+                signal: controller.signal
+              }
+            );
+
+            if (!response.ok || !response.body) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+
+            const reader = response.body.getReader();
+
+            try {
+              while (true) {
+                const { done, value } = await reader.read();
+
+                if (done) break;
+
+                bytes += value.length;
+                setGauge(getSpeed(), "var(--down)");
+
+                if (performance.now() >= end) {
+                  controller.abort();
+                  return;
+                }
+              }
+            } finally {
+              reader.releaseLock();
+            }
+          } catch (err) {
+            if (err.name !== "AbortError") {
+              error = err;
+            }
+
+            return;
+          }
+        }
+      }
+
+      await Promise.all(
+        Array.from({ length: CONFIG.DOWNLOAD_STREAMS }, worker)
+      );
+
+      if (bytes === 0) {
+        throw new Error(error?.message || "Tidak ada data diterima");
+      }
+
+      return getSpeed();
+    }
+
+    function uploadOnce(size, onBytes) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        let lastBytes = 0;
+
+        xhr.open("POST", `${CONFIG.BASE_URL}/__up`);
+
+        xhr.upload.onprogress = event => {
+          const difference = event.loaded - lastBytes;
+          lastBytes = event.loaded;
+          onBytes(difference);
+        };
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve();
+          } else {
+            reject(new Error(`HTTP ${xhr.status}`));
+          }
+        };
+
+        xhr.onerror = () => {
+          reject(new Error("Koneksi unggah gagal"));
+        };
+
+        xhr.onabort = () => {
+          reject(new Error("Unggah dibatalkan"));
+        };
+
+        xhr.send(new Blob([new Uint8Array(size)]));
+      });
+    }
+
+    async function testUpload() {
+      let bytes = 0;
+
+      const start = performance.now();
+      const end = start + CONFIG.UPLOAD_TIME * 1000;
+
+      const getSpeed = () => {
+        const elapsed = (performance.now() - start) / 1000;
+        return elapsed > 0 ? bytes * 8 / elapsed / 1e6 : 0;
+      };
+
+      async function worker() {
+        while (performance.now() < end) {
+          await uploadOnce(2e6, difference => {
+            bytes += difference;
+            setGauge(getSpeed(), "var(--up)");
+          });
+        }
+      }
+
+      await Promise.all(
+        Array.from({ length: CONFIG.UPLOAD_STREAMS }, worker)
+      );
+
+      return getSpeed();
+    }
+
+    function setPhase(message) {
+      $("phase").textContent = message;
+    }
+
+    function resetResults() {
+      ["ping", "down", "up"].forEach(id => {
+        $(id).textContent = "–";
+      });
+
+      setGauge(0, "var(--down)");
+    }
+
+    async function startTest() {
+      const button = $("start");
+
+      button.disabled = true;
+      resetResults();
+
+      try {
+        setPhase("Mengukur ping...");
+
+        const ping = await testPing();
+        $("ping").textContent = ping.toFixed(0);
+
+        setPhase("Mengukur unduh...");
+
+        try {
+          const download = await testDownload();
+          $("down").textContent = download.toFixed(1);
+        } catch (error) {
+          $("down").textContent = "gagal";
+          setPhase(`Unduh gagal: ${error.message}`);
+
+          await new Promise(resolve =>
+            setTimeout(resolve, 2000)
+          );
+        }
+
+        setGauge(0, "var(--up)");
+        setPhase("Mengukur unggah...");
+
+        const upload = await testUpload();
+        $("up").textContent = upload.toFixed(1);
+
+        setGauge(0, "var(--down)");
+        setPhase("Selesai. Hasil tes berhasil diperbarui.");
+
+      } catch (error) {
+        setPhase(`Tes gagal: ${error.message}`);
+
+      } finally {
+        button.textContent = "Ulangi";
+        button.disabled = false;
+      }
+    }
+
+    createTicks();
+    $("start").addEventListener("click", startTest);
+  </script>
+</body>
+</html>
